@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pkill -f \"http.server 90\" 2>/dev/null; rm -rf /tmp/measure /tmp/measure_index.html /tmp/measure2_index.html /tmp/measure3_index.html /tmp/hs*.log; echo done)",
+      "Bash(git commit -m ' *)",
+      "Bash(awk '{ print length, NR }' /home/walid/dev/QuranAppHTML/index.html)",
+      "Bash(grep -o 'aya-[0-9]\\\\{1,4\\\\}\"' /home/walid/dev/QuranAppHTML/index.html)",
+      "Bash(grep -c 'aya-[0-9]\\\\{1,4\\\\}\"' /home/walid/dev/QuranAppHTML/index.html)",
+      "Bash(grep -o 'surah-text\">.\\\\{0,80\\\\}' /home/walid/dev/QuranAppHTML/index.html)",
+      "Bash(node --check /tmp/claude-1001/-home-walid-dev-QuranAppHTML/0a8b072e-90c3-4279-aa53-0a79d6aa2431/scratchpad/check2.js)",
+      "Bash(node -e \"require\\('playwright'\\)\")",
+      "Bash(node -e \"require\\('puppeteer'\\)\")",
+      "Bash(node -e \"require\\('jsdom'\\)\")",
+      "Bash(npx --yes playwright --version)",
+      "Bash(npx --yes playwright install chromium --with-deps)",
+      "Bash(mkdir -p /tmp/claude-1001/-home-walid-dev-QuranAppHTML/0a8b072e-90c3-4279-aa53-0a79d6aa2431/scratchpad/pw)",
+      "Bash(npm init *)",
+      "Bash(npm install *)",
+      "Bash(/usr/bin/chromium --version)",
+      "Bash(node test.js)",
+      "Bash(node --check /tmp/claude-1001/-home-walid-dev-QuranAppHTML/0a8b072e-90c3-4279-aa53-0a79d6aa2431/scratchpad/check3.js)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code} %{url_effective}\\\\n\" http://localhost:8731/favicon.ico)",
+      "Bash(node test_mobile.js)",
+      "Bash(pkill -f \"http.server 8731\")",
+      "Bash(node --check /tmp/claude-1001/-home-walid-dev-QuranAppHTML/0a8b072e-90c3-4279-aa53-0a79d6aa2431/scratchpad/check4.js)",
+      "Bash(node test_midword.js)",
+      "Bash(node --check /tmp/claude-1001/-home-walid-dev-QuranAppHTML/0a8b072e-90c3-4279-aa53-0a79d6aa2431/scratchpad/check5.js)",
+      "Bash(node test_total.js)",
+      "Bash(node --check /tmp/claude-1001/-home-walid-dev-QuranAppHTML/0a8b072e-90c3-4279-aa53-0a79d6aa2431/scratchpad/check6.js)",
+      "Bash(node --check /tmp/claude-1001/-home-walid-dev-QuranAppHTML/0a8b072e-90c3-4279-aa53-0a79d6aa2431/scratchpad/check7.js)",
+      "Bash(node /tmp/claude-1001/-home-walid-dev-QuranAppHTML/0a8b072e-90c3-4279-aa53-0a79d6aa2431/scratchpad/pw/test.js)"
+    ],
+    "additionalDirectories": [
+      "/tmp"
+    ]
+  }
+}
