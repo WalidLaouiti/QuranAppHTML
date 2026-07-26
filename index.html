@@ -1,11 +1,15 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<!-- Polices vendorees en local (plus de requete vers fonts.googleapis.com) : l'app
+     s'affiche a l'identique sans reseau -->
+<link rel="stylesheet" href="lib/fonts/fonts.css">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>تطبيق القرآن الكريم</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#234d2a">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="lib/jquery-mobile-1.4.5/jquery.mobile-1.4.5.min.css">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -474,7 +478,9 @@ body { font-family: "Noto Kufi Arabic", "Traditional Arabic", serif; background:
 .select-dir-btn:hover:not(:disabled) { background: var(--gold-hover); }
 .select-dir-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* Floating selection toolbar: appears near the text selection outside the sidebar */
+/* Floating selection toolbar: appears near the text selection outside the sidebar.
+   Semi-transparent (50%) so the verses stay readable underneath, and draggable
+   (see initSelectToolbarDrag) - opaque again while hovered/focused/dragged. */
 #select-toolbar {
   display: none;
   position: fixed;
@@ -485,9 +491,29 @@ body { font-family: "Noto Kufi Arabic", "Traditional Arabic", serif; background:
   border: 1px solid var(--border-soft);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0,0,0,0.25);
-  padding: 8px 10px;
+  padding: 4px 10px 8px;
   direction: rtl;
+  opacity: 0.5;
+  transition: opacity 0.15s;
+  cursor: move;
+  touch-action: none; /* le glissement de la barre ne doit pas scroller la page */
 }
+#select-toolbar:hover,
+#select-toolbar:focus-within,
+#select-toolbar.dragging { opacity: 1; }
+/* Poignee de deplacement (toute zone hors champs/boutons est aussi saisissable) */
+#select-toolbar .ft-handle {
+  color: var(--green-faint);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 2px;
+  user-select: none;
+}
+#select-toolbar input,
+#select-toolbar button,
+#select-toolbar label { cursor: pointer; }
+#select-toolbar input[type="number"] { cursor: text; }
 #select-toolbar .ft-count-row { display: flex; align-items: center; justify-content: center; }
 #select-toolbar .ft-unit-row { display: flex; gap: 8px; justify-content: center; font-size: 12px; }
 #select-toolbar .ft-unit-row label { display: flex; align-items: center; gap: 3px; color: var(--green-deep); cursor: pointer; white-space: nowrap; }
@@ -819,6 +845,7 @@ body { font-family: "Noto Kufi Arabic", "Traditional Arabic", serif; background:
 
 <!-- Floating selection toolbar: appears near the text selection, outside the sidebar -->
 <div id="select-toolbar">
+  <div class="ft-handle" title="اسحب لتحريك الشريط — نقر مزدوج لإعادته تلقائيًا" aria-hidden="true">⠿ ⠿ ⠿</div>
   <div class="ft-count-row">
     <div class="stepper">
       <button type="button" class="stepper-btn" onclick="adjustSelectCount('ft-select-count', -1)" aria-label="إنقاص">−</button>
@@ -927,6 +954,21 @@ function updateSelectButtons() {
   document.getElementById('select-after-btn').disabled = !hasSelection;
 }
 
+// Position choisie a la main par l'utilisateur (glisser-deposer). Tant qu'elle
+// est definie, la barre reste ou elle a ete posee au lieu de suivre la selection ;
+// un double-clic sur la barre rend la main au placement automatique.
+var toolbarPos = null;
+
+// Garde la barre entierement visible dans la fenetre (8px de marge).
+function clampToolbarPos(left, top, toolbar) {
+  var maxLeft = Math.max(8, window.innerWidth - toolbar.offsetWidth - 8);
+  var maxTop = Math.max(8, window.innerHeight - toolbar.offsetHeight - 8);
+  return {
+    left: Math.max(8, Math.min(left, maxLeft)),
+    top: Math.max(8, Math.min(top, maxTop))
+  };
+}
+
 function positionSelectToolbar() {
   var toolbar = document.getElementById('select-toolbar');
   var range = savedSelectionRange;
@@ -940,6 +982,13 @@ function positionSelectToolbar() {
     return;
   }
   toolbar.style.display = 'flex';
+  if (toolbarPos) {
+    // Barre deplacee manuellement : on ne fait que la recadrer (resize, rotation)
+    toolbarPos = clampToolbarPos(toolbarPos.left, toolbarPos.top, toolbar);
+    toolbar.style.top = toolbarPos.top + 'px';
+    toolbar.style.left = toolbarPos.left + 'px';
+    return;
+  }
   var top = rect.top - toolbar.offsetHeight - 8;
   if (top < 8) top = rect.bottom + 8;
   var left = rect.left + rect.width / 2 - toolbar.offsetWidth / 2;
@@ -950,6 +999,59 @@ function positionSelectToolbar() {
 
 window.addEventListener('scroll', positionSelectToolbar, {passive: true});
 window.addEventListener('resize', positionSelectToolbar);
+
+// Glisser-deposer de la barre flottante (souris + tactile via Pointer Events).
+// La saisie se fait sur la poignee ou n'importe quelle zone vide de la barre,
+// jamais sur les champs/boutons, qui doivent rester cliquables.
+(function initSelectToolbarDrag() {
+  var toolbar = document.getElementById('select-toolbar');
+  var drag = null;
+
+  function isControl(target) {
+    return !!(target.closest && target.closest('input, button, label'));
+  }
+
+  // Saisir la barre ne doit pas effacer la selection de texte en cours : c'est le
+  // comportement par defaut du mousedown, donc on l'annule hors controles.
+  toolbar.addEventListener('mousedown', function(e) {
+    if (!isControl(e.target)) e.preventDefault();
+  });
+
+  toolbar.addEventListener('pointerdown', function(e) {
+    if (e.button > 0 || isControl(e.target)) return;
+    e.preventDefault();
+    var rect = toolbar.getBoundingClientRect();
+    drag = { id: e.pointerId, dx: e.clientX - rect.left, dy: e.clientY - rect.top };
+    toolbar.classList.add('dragging');
+    if (toolbar.setPointerCapture) toolbar.setPointerCapture(e.pointerId);
+  });
+
+  toolbar.addEventListener('pointermove', function(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    toolbarPos = clampToolbarPos(e.clientX - drag.dx, e.clientY - drag.dy, toolbar);
+    toolbar.style.left = toolbarPos.left + 'px';
+    toolbar.style.top = toolbarPos.top + 'px';
+  });
+
+  function endDrag(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    drag = null;
+    toolbar.classList.remove('dragging');
+  }
+  toolbar.addEventListener('pointerup', endDrag);
+  toolbar.addEventListener('pointercancel', endDrag);
+
+  // Double-clic sur la barre (hors controles) : retour au placement automatique
+  // pres de la selection. Ecoute sur la barre et non sur la poignee, car la
+  // capture de pointeur du glissement retarge le dblclick vers la barre.
+  toolbar.addEventListener('dblclick', function(e) {
+    if (isControl(e.target)) return;
+    e.preventDefault();
+    toolbarPos = null;
+    positionSelectToolbar();
+  });
+})();
 
 function adjustSelectCount(inputId, delta) {
   var input = document.getElementById(inputId);
@@ -1480,6 +1582,16 @@ document.querySelectorAll('.surah-text').forEach(function(el) {
   el.setAttribute('data-raw', el.textContent);
 });
 renderVerseLayout();
+
+// Support hors-ligne : le service worker met en cache la page et ses fichiers
+// (libs, polices, icones) des la premiere visite. Ignore silencieusement si le
+// navigateur ne le permet pas (fichier ouvert en file://, mode prive, http non
+// securise) - l'application reste alors simplement en ligne.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('sw.js').catch(function() {});
+  });
+}
 </script>
 </body>
 </html>
