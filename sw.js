@@ -12,7 +12,7 @@
  *
  * Les chemins sont relatifs au sw.js, donc valables aussi sous /QuranAppHTML/.
  */
-var CACHE_NAME = 'quran-app-v1';
+var CACHE_NAME = 'quran-app-v3';
 
 var ASSETS = [
   './',

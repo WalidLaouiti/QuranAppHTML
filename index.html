@@ -478,9 +478,10 @@ body { font-family: "Noto Kufi Arabic", "Traditional Arabic", serif; background:
 .select-dir-btn:hover:not(:disabled) { background: var(--gold-hover); }
 .select-dir-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* Floating selection toolbar: appears near the text selection outside the sidebar.
-   Semi-transparent (50%) so the verses stay readable underneath, and draggable
-   (see initSelectToolbarDrag) - opaque again while hovered/focused/dragged. */
+/* Floating selection toolbar: centered on screen the first time it shows, then it
+   stays exactly where the user drops it (see initSelectToolbarDrag); a double-click
+   on the bar brings it back next to the selection. Always fully opaque, in every
+   state - no transparency at all. */
 #select-toolbar {
   display: none;
   position: fixed;
@@ -493,14 +494,12 @@ body { font-family: "Noto Kufi Arabic", "Traditional Arabic", serif; background:
   box-shadow: 0 4px 16px rgba(0,0,0,0.25);
   padding: 4px 10px 8px;
   direction: rtl;
-  opacity: 0.5;
-  transition: opacity 0.15s;
+  opacity: 1; /* jamais de transparence, dans aucun etat */
   cursor: move;
   touch-action: none; /* le glissement de la barre ne doit pas scroller la page */
 }
-#select-toolbar:hover,
-#select-toolbar:focus-within,
-#select-toolbar.dragging { opacity: 1; }
+/* Pendant le glissement : ombre renforcee seulement, l'opacite reste a 100% */
+#select-toolbar.dragging { box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
 /* Poignee de deplacement (toute zone hors champs/boutons est aussi saisissable) */
 #select-toolbar .ft-handle {
   color: var(--green-faint);
@@ -954,9 +953,12 @@ function updateSelectButtons() {
   document.getElementById('select-after-btn').disabled = !hasSelection;
 }
 
-// Position choisie a la main par l'utilisateur (glisser-deposer). Tant qu'elle
-// est definie, la barre reste ou elle a ete posee au lieu de suivre la selection ;
-// un double-clic sur la barre rend la main au placement automatique.
+// Mode de placement de la barre flottante :
+//  - 'center'    : tout premier affichage, barre centree dans la fenetre ;
+//  - 'custom'    : position choisie a la main (glisser-deposer), conservee telle quelle ;
+//  - 'selection' : placement automatique pres de la selection (double-clic sur la barre).
+var toolbarPositionMode = 'center';
+// Position posee a la main, utilisee uniquement en mode 'custom'.
 var toolbarPos = null;
 
 // Garde la barre entierement visible dans la fenetre (8px de marge).
@@ -967,6 +969,20 @@ function clampToolbarPos(left, top, toolbar) {
     left: Math.max(8, Math.min(left, maxLeft)),
     top: Math.max(8, Math.min(top, maxTop))
   };
+}
+
+function applyToolbarPos(pos, toolbar) {
+  toolbar.style.left = pos.left + 'px';
+  toolbar.style.top = pos.top + 'px';
+}
+
+// Centre la barre dans la fenetre : placement du tout premier affichage.
+function centerToolbarPos(toolbar) {
+  return clampToolbarPos(
+    (window.innerWidth - toolbar.offsetWidth) / 2,
+    (window.innerHeight - toolbar.offsetHeight) / 2,
+    toolbar
+  );
 }
 
 function positionSelectToolbar() {
@@ -982,19 +998,25 @@ function positionSelectToolbar() {
     return;
   }
   toolbar.style.display = 'flex';
-  if (toolbarPos) {
-    // Barre deplacee manuellement : on ne fait que la recadrer (resize, rotation)
+  if (toolbarPositionMode === 'custom' && toolbarPos) {
+    // Barre deplacee a la main : elle garde sa position, on ne fait que la
+    // recadrer si la fenetre a change de taille (resize, rotation).
     toolbarPos = clampToolbarPos(toolbarPos.left, toolbarPos.top, toolbar);
-    toolbar.style.top = toolbarPos.top + 'px';
-    toolbar.style.left = toolbarPos.left + 'px';
+    applyToolbarPos(toolbarPos, toolbar);
     return;
   }
+  if (toolbarPositionMode === 'center') {
+    // Premier affichage : au centre de l'ecran, jusqu'a ce que l'utilisateur la
+    // deplace (mode 'custom') ou double-clique dessus (mode 'selection').
+    applyToolbarPos(centerToolbarPos(toolbar), toolbar);
+    return;
+  }
+  // Mode 'selection' : juste au-dessus de la selection, en dessous s'il n'y a pas
+  // la place au-dessus.
   var top = rect.top - toolbar.offsetHeight - 8;
   if (top < 8) top = rect.bottom + 8;
   var left = rect.left + rect.width / 2 - toolbar.offsetWidth / 2;
-  left = Math.max(8, Math.min(left, window.innerWidth - toolbar.offsetWidth - 8));
-  toolbar.style.top = top + 'px';
-  toolbar.style.left = left + 'px';
+  applyToolbarPos(clampToolbarPos(left, top, toolbar), toolbar);
 }
 
 window.addEventListener('scroll', positionSelectToolbar, {passive: true});
@@ -1029,9 +1051,11 @@ window.addEventListener('resize', positionSelectToolbar);
   toolbar.addEventListener('pointermove', function(e) {
     if (!drag || e.pointerId !== drag.id) return;
     e.preventDefault();
+    // Des que la barre bouge vraiment, sa position devient celle de l'utilisateur
+    // et elle y reste (un simple clic sur la barre ne change donc rien).
+    toolbarPositionMode = 'custom';
     toolbarPos = clampToolbarPos(e.clientX - drag.dx, e.clientY - drag.dy, toolbar);
-    toolbar.style.left = toolbarPos.left + 'px';
-    toolbar.style.top = toolbarPos.top + 'px';
+    applyToolbarPos(toolbarPos, toolbar);
   });
 
   function endDrag(e) {
@@ -1048,6 +1072,7 @@ window.addEventListener('resize', positionSelectToolbar);
   toolbar.addEventListener('dblclick', function(e) {
     if (isControl(e.target)) return;
     e.preventDefault();
+    toolbarPositionMode = 'selection';
     toolbarPos = null;
     positionSelectToolbar();
   });
@@ -1339,12 +1364,18 @@ function renderVerseLayout() {
     var verses = buildVerseChunks(raw);
     var frag = document.createDocumentFragment();
 
-    verses.forEach(function(verse) {
+    verses.forEach(function(verse, idx) {
       var block = document.createElement(verseLayout === 'sequential' ? 'div' : 'span');
       block.className = 'aya';
-      block.textContent = verse;
+      // Le texte source porte la numerotation globale (1 a 6236). L'id garde ce
+      // numero global - les ancres #aya-N, les resultats de recherche et goToAya()
+      // en dependent - mais l'affichage repart de 1 a chaque sourate.
       var m = verse.match(/﴿(\d+)﴾/);
-      if (m) block.id = 'aya-' + m[1];
+      if (m) {
+        block.id = 'aya-' + m[1];
+        verse = verse.replace(m[0], '﴿' + (idx + 1) + '﴾');
+      }
+      block.textContent = verse;
       frag.appendChild(block);
     });
 

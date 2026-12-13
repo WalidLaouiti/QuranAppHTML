@@ -38,7 +38,7 @@ QuranAppHTML/
   - `#index-container` → **listview** (`data-inset="false"`), stylé pour ressembler à de simples liens (pas de chevrons, pas de bordures jQM)
 - **Polices** : `Noto Kufi Arabic` (texte du Coran) + `Amiri` (noms de sourates), **vendorées** dans `lib/fonts/` (11 woff2 + `fonts.css` avec les `@font-face` et leurs `unicode-range`). Ne pas revenir à `fonts.googleapis.com` : ça casserait le hors-ligne. Le CSS `@font-face` est le seul CSS hors de `index.html` (c'est du tiers généré, il vit avec les fichiers de polices)
 - **Direction** : RTL (droite à gauche) pour tout le contenu arabe
-- **Données** : Le texte intégral du Coran (6236 ayats, 114 sourates) est directement dans le HTML
+- **Données** : Le texte intégral du Coran (6236 ayats, 114 sourates) est directement dans le HTML, numéroté **globalement** de 1 à 6236 dans la source (`﴿N﴾`). `renderVerseLayout()` garde ce numéro global dans l'`id` du verset (`#aya-N`, ancres, recherche, `goToAya()`) mais **réaffiche** une numérotation locale repartant de 1 dans chaque sourate. Ne jamais déduire un numéro global du texte affiché : il est local
 - **Hors-ligne (`sw.js`)** : service worker enregistré en fin de script (échec silencieux en `file://`). Réseau d'abord pour le document HTML (pour récupérer la dernière version publiée), cache d'abord pour libs/polices/icônes. Toute nouvelle ressource statique doit être ajoutée à `ASSETS` dans `sw.js` ; changer `CACHE_NAME` purge l'ancien cache
 
 ## Thème
@@ -85,7 +85,7 @@ Toujours utiliser ces variables plutôt que des couleurs en dur pour rester coh�
 - **Index des sourates** : collapsible + listview, scroll smooth + surlignage de la sourate active (IntersectionObserver)
 - **Panel mobile** : ouverture par le bouton ☰, ou par swipe du bord droit vers la gauche (détection tactile maison, jQM ne gère que le swipe pour *fermer*)
 - **Extension de sélection** : `extendSelection()` étend la sélection de N آيات/كلمات/حروف vers l'avant ou l'arrière, depuis le sidebar (`#select-row`) ou la barre flottante (`#select-toolbar`) ; la sélection courante est conservée dans `savedSelectionRange` car focaliser un contrôle la fait perdre au navigateur
-- **Barre flottante déplaçable** : `opacity: 0.5` (opaque au survol/focus/glissement), glissable à la souris comme au doigt (Pointer Events + `setPointerCapture`) via `initSelectToolbarDrag()`. Une fois déplacée, `toolbarPos` fige la position (seul un recadrage écran s'applique) ; double-clic sur la barre → retour au placement automatique près de la sélection
+- **Barre flottante déplaçable** : toujours **entièrement opaque** (`opacity: 1` dans tous les états), glissable à la souris comme au doigt (Pointer Events + `setPointerCapture`) via `initSelectToolbarDrag()`. Trois modes de placement, portés par `toolbarPositionMode` : `'center'` (premier affichage, barre centrée dans la fenêtre), `'custom'` (position déposée à la main, conservée dans `toolbarPos` ; seul un recadrage écran s'applique) et `'selection'` (placement automatique près de la sélection, activé par un double-clic sur une zone de la barre hors champs/boutons)
 - **Hors-ligne / PWA** : tout est mis en cache à la première visite, l'app se recharge et fonctionne sans réseau (recherche, comptage, index compris) ; installable via `manifest.webmanifest`
 
 ## Conventions de code
