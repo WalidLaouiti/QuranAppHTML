@@ -52,6 +52,7 @@ body { font-family: "Noto Kufi Arabic", "Traditional Arabic", serif; background:
     position: fixed;
     top: 0; right: 0; bottom: 0;
     z-index: 100;
+    overflow-y: auto; /* l'index colle en bas doit rester atteignable si le contenu deborde */
   }
 }
 #sidebar .ui-panel-inner {
@@ -197,8 +198,21 @@ body { font-family: "Noto Kufi Arabic", "Traditional Arabic", serif; background:
   text-align: left;
 }
 
-/* Surah list collapsible (jQuery Mobile collapsible widget) */
-#surah-collapsible.ui-collapsible { margin: 0; }
+/* Surah list collapsible (jQuery Mobile collapsible widget), placed LAST in the
+   sidebar and pinned to its bottom edge so it is within thumb reach on phones:
+   margin-top:auto pushes it down when the panel is short, position:sticky keeps it
+   visible when the panel scrolls, and column-reverse keeps the title at the very
+   bottom with the list opening upward above it. */
+#surah-collapsible.ui-collapsible {
+  margin: auto 0 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  border-top: 1px solid var(--border-soft);
+  box-shadow: 0 -3px 10px rgba(0,0,0,0.08);
+}
 #surah-collapsible .ui-collapsible-heading-toggle {
   display: block;
   padding: 12px 16px;
@@ -209,19 +223,15 @@ body { font-family: "Noto Kufi Arabic", "Traditional Arabic", serif; background:
   text-decoration: none;
   text-align: right;
   border: none;
-  border-bottom: 1px solid var(--border-soft);
   border-radius: 0;
 }
 #surah-collapsible .ui-collapsible-content {
   padding: 0;
   border: none;
+  border-bottom: 1px solid var(--border-soft);
   background: var(--bg-sidebar);
-  max-height: 320px;
+  max-height: min(320px, 50vh);
   overflow-y: auto;
-}
-/* Thin separator line before the عرض الآيات group */
-#surah-collapsible + .display-group {
-  border-top: 1px solid var(--border-soft);
 }
 
 /* Index (surah list, inside jQuery Mobile collapsible listview widget) */
@@ -543,7 +553,57 @@ body { font-family: "Noto Kufi Arabic", "Traditional Arabic", serif; background:
     <h2>القرآن الكريم</h2>
   </div>
 
-  <div id="surah-collapsible" data-role="collapsible" data-collapsed="true" data-collapsed-icon="carat-d" data-expanded-icon="carat-u">
+  <div class="display-group">
+    <div class="display-group-title">عرض الآيات</div>
+    <div id="display-options">
+      <label class="display-option">
+        <input type="radio" name="verse-layout" value="continuous" checked onchange="setVerseLayout(this.value)">
+        <span>متواصل</span>
+      </label>
+      <label class="display-option">
+        <input type="radio" name="verse-layout" value="sequential" onchange="setVerseLayout(this.value)">
+        <span>متتالي</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="display-group" id="select-row">
+    <div class="display-group-title">تحديد النص</div>
+    <div class="select-count-row">
+      <label for="select-count" class="select-count-label">العدد:</label>
+      <div class="stepper">
+        <button type="button" class="stepper-btn" onclick="adjustSelectCount('select-count', -1)" aria-label="إنقاص">−</button>
+        <input type="number" id="select-count" value="1" min="1" inputmode="numeric">
+        <button type="button" class="stepper-btn" onclick="adjustSelectCount('select-count', 1)" aria-label="زيادة">+</button>
+      </div>
+    </div>
+    <div class="select-unit-row">
+      <label class="display-option"><input type="radio" name="select-unit" value="ayat"><span>آيات</span></label>
+      <label class="display-option"><input type="radio" name="select-unit" value="words" checked><span>كلمات</span></label>
+      <label class="display-option"><input type="radio" name="select-unit" value="letters"><span>حروف</span></label>
+    </div>
+    <div class="select-btn-row">
+      <button type="button" id="select-before-btn" class="select-dir-btn" onclick="extendSelection('before')" disabled>► تحديد</button>
+      <button type="button" id="select-after-btn" class="select-dir-btn" onclick="extendSelection('after')" disabled>تحديد ◄</button>
+    </div>
+  </div>
+
+  <div class="display-group" id="search-row">
+    <div class="display-group-title">بحث</div>
+    <input type="text" id="search-box" placeholder="ابحث في القرآن الكريم..." onkeydown="if(event.key==='Enter') doSearch(this.value)">
+    <button id="search-btn" onclick="doSearch(document.getElementById('search-box').value)">ابحث</button>
+    <div id="search-count"></div>
+    <div id="results-collapsible" data-role="collapsible" data-collapsed="true" data-collapsed-icon="carat-d" data-expanded-icon="carat-u">
+      <h4>نتائج البحث</h4>
+      <div id="search-results-wrap">
+        <table id="search-results"><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Index des sourates en bas du panneau : a portee du pouce sur telephone,
+       la liste s'ouvre vers le haut au-dessus de son titre -->
+  <div id="surah-collapsible" data-role="collapsible" data-collapsed="true" data-collapsed-icon="carat-u" data-expanded-icon="carat-d">
     <h3>فهرس السور</h3>
     <ul id="index-container" data-role="listview" data-inset="false" data-icon="false">
 <li><a href="#surah-1" class="idx-item" onclick="scrollToSurah(1)">1. الفاتحة</a></li>
@@ -661,54 +721,6 @@ body { font-family: "Noto Kufi Arabic", "Traditional Arabic", serif; background:
 <li><a href="#surah-113" class="idx-item" onclick="scrollToSurah(113)">113. الفلق</a></li>
 <li><a href="#surah-114" class="idx-item" onclick="scrollToSurah(114)">114. الناس</a></li>
     </ul>
-  </div>
-
-  <div class="display-group">
-    <div class="display-group-title">عرض الآيات</div>
-    <div id="display-options">
-      <label class="display-option">
-        <input type="radio" name="verse-layout" value="continuous" checked onchange="setVerseLayout(this.value)">
-        <span>متواصل</span>
-      </label>
-      <label class="display-option">
-        <input type="radio" name="verse-layout" value="sequential" onchange="setVerseLayout(this.value)">
-        <span>متتالي</span>
-      </label>
-    </div>
-  </div>
-
-  <div class="display-group" id="select-row">
-    <div class="display-group-title">تحديد النص</div>
-    <div class="select-count-row">
-      <label for="select-count" class="select-count-label">العدد:</label>
-      <div class="stepper">
-        <button type="button" class="stepper-btn" onclick="adjustSelectCount('select-count', -1)" aria-label="إنقاص">−</button>
-        <input type="number" id="select-count" value="1" min="1" inputmode="numeric">
-        <button type="button" class="stepper-btn" onclick="adjustSelectCount('select-count', 1)" aria-label="زيادة">+</button>
-      </div>
-    </div>
-    <div class="select-unit-row">
-      <label class="display-option"><input type="radio" name="select-unit" value="ayat"><span>آيات</span></label>
-      <label class="display-option"><input type="radio" name="select-unit" value="words" checked><span>كلمات</span></label>
-      <label class="display-option"><input type="radio" name="select-unit" value="letters"><span>حروف</span></label>
-    </div>
-    <div class="select-btn-row">
-      <button type="button" id="select-before-btn" class="select-dir-btn" onclick="extendSelection('before')" disabled>► تحديد</button>
-      <button type="button" id="select-after-btn" class="select-dir-btn" onclick="extendSelection('after')" disabled>تحديد ◄</button>
-    </div>
-  </div>
-
-  <div class="display-group" id="search-row">
-    <div class="display-group-title">بحث</div>
-    <input type="text" id="search-box" placeholder="ابحث في القرآن الكريم..." onkeydown="if(event.key==='Enter') doSearch(this.value)">
-    <button id="search-btn" onclick="doSearch(document.getElementById('search-box').value)">ابحث</button>
-    <div id="search-count"></div>
-    <div id="results-collapsible" data-role="collapsible" data-collapsed="true" data-collapsed-icon="carat-d" data-expanded-icon="carat-u">
-      <h4>نتائج البحث</h4>
-      <div id="search-results-wrap">
-        <table id="search-results"><tbody></tbody></table>
-      </div>
-    </div>
   </div>
 </div>
 

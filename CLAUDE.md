@@ -54,17 +54,18 @@ Toujours utiliser ces variables plutôt que des couleurs en dur pour rester coh�
 ├── #sidebar-toggle (☰, mobile uniquement)
 ├── #sidebar (panel jQuery Mobile sur mobile, fixe sur desktop)
 │   ├── #sidebar-header — titre
-│   ├── #surah-collapsible (collapsible, replié par défaut)
-│   │   └── #index-container (ul, listview) — 114 × .idx-item
 │   ├── .display-group "عرض الآيات" — radios continu/séquentiel
 │   ├── .display-group#select-row "تحديد النص" — outil d'extension de sélection
 │   │   ├── #select-count (stepper) + radios name="select-unit"
 │   │   └── #select-before-btn / #select-after-btn
-│   └── .display-group#search-row "بحث"
-│       ├── #search-box / #search-btn
-│       ├── #search-count
-│       └── #results-collapsible (collapsible, auto-ouvert si résultats)
-│           └── #search-results (table des versets trouvés, cliquable)
+│   ├── .display-group#search-row "بحث"
+│   │   ├── #search-box / #search-btn
+│   │   ├── #search-count
+│   │   └── #results-collapsible (collapsible, auto-ouvert si résultats)
+│   │       └── #search-results (table des versets trouvés, cliquable)
+│   └── #surah-collapsible (collapsible, replié par défaut, DERNIER enfant : collé en bas du panneau,
+│       │                   la liste s'ouvre vers le haut — à portée du pouce sur téléphone)
+│       └── #index-container (ul, listview) — 114 × .idx-item
 └── #main-content
     ├── #page-title
     ├── #selection-bar — badges .sel-badge (#words2 / #lettres2)
@@ -82,7 +83,7 @@ Toujours utiliser ces variables plutôt que des couleurs en dur pour rester coh�
 - **Comptage en temps réel** : sélectionner du texte → `selectionchange` → mise à jour des badges `#words2`/`#lettres2` (sans espaces, chiffres, ni signes ﴿﴾ ـ)
 - **Recherche** : bouton "ابحث" ou Entrée → highlight `.highlight` (jaune) dans le texte + liste de résultats cliquable (sourate, n° de verset local, début du verset) dans `#results-collapsible`
 - **Navigation depuis un résultat** : `goToAya()` scrolle vers l'aya (`#aya-N`) et la surligne (`.aya-active`) jusqu'au prochain clic
-- **Index des sourates** : collapsible + listview, scroll smooth + surlignage de la sourate active (IntersectionObserver)
+- **Index des sourates** : collapsible + listview placé en bas du sidebar (`margin-top: auto` + `position: sticky; bottom: 0` + `flex-direction: column-reverse` : titre toujours en bas, liste qui s'ouvre vers le haut, icônes `carat-u`/`carat-d` inversées), scroll smooth + surlignage de la sourate active (IntersectionObserver)
 - **Panel mobile** : ouverture par le bouton ☰, ou par swipe du bord droit vers la gauche (détection tactile maison, jQM ne gère que le swipe pour *fermer*)
 - **Extension de sélection** : `extendSelection()` étend la sélection de N آيات/كلمات/حروف vers l'avant ou l'arrière, depuis le sidebar (`#select-row`) ou la barre flottante (`#select-toolbar`) ; la sélection courante est conservée dans `savedSelectionRange` car focaliser un contrôle la fait perdre au navigateur
 - **Barre flottante déplaçable** : toujours **entièrement opaque** (`opacity: 1` dans tous les états), glissable à la souris comme au doigt (Pointer Events + `setPointerCapture`) via `initSelectToolbarDrag()`. Trois modes de placement, portés par `toolbarPositionMode` : `'center'` (premier affichage, barre centrée dans la fenêtre), `'custom'` (position déposée à la main, conservée dans `toolbarPos` ; seul un recadrage écran s'applique) et `'selection'` (placement automatique près de la sélection, activé par un double-clic sur une zone de la barre hors champs/boutons)
