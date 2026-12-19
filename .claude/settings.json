@@ -28,10 +28,24 @@
       "Bash(node test_total.js)",
       "Bash(node --check /tmp/claude-1001/-home-walid-dev-QuranAppHTML/0a8b072e-90c3-4279-aa53-0a79d6aa2431/scratchpad/check6.js)",
       "Bash(node --check /tmp/claude-1001/-home-walid-dev-QuranAppHTML/0a8b072e-90c3-4279-aa53-0a79d6aa2431/scratchpad/check7.js)",
-      "Bash(node /tmp/claude-1001/-home-walid-dev-QuranAppHTML/0a8b072e-90c3-4279-aa53-0a79d6aa2431/scratchpad/pw/test.js)"
+      "Bash(node /tmp/claude-1001/-home-walid-dev-QuranAppHTML/0a8b072e-90c3-4279-aa53-0a79d6aa2431/scratchpad/pw/test.js)",
+      "Bash(curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh -o /tmp/claude-1001/-home-walid-dev-QuranAppHTML/6578038f-35bb-41bb-8c1f-061321df76f4/scratchpad/install-arduino-cli.sh)",
+      "Bash(mkdir -p ~/.local/bin)",
+      "Bash(sh /tmp/claude-1001/-home-walid-dev-QuranAppHTML/6578038f-35bb-41bb-8c1f-061321df76f4/scratchpad/install-arduino-cli.sh -b ~/.local/bin)",
+      "Bash(~/.local/bin/arduino-cli version *)",
+      "Bash(~/Android/Sdk/platform-tools/adb version *)",
+      "Read(//opt/android-studio/**)",
+      "Bash(curl -sI --max-time 5 https://dl.google.com/android/repository/repository2-3.xml)",
+      "Bash(curl -sI --max-time 5 https://services.gradle.org/distributions/gradle-8.7-bin.zip)",
+      "Bash(curl -sI --max-time 5 https://jitpack.io)"
     ],
     "additionalDirectories": [
-      "/tmp"
+      "/tmp",
+      "/home/walid/dev/RAYEN/firmware/mega-controller",
+      "/home/walid/dev/RAYEN/firmware/nano-power-sequencer",
+      "/home/walid/dev/RAYEN/firmware/shared",
+      "/home/walid/dev/RAYEN/docs",
+      "/home/walid/dev/RAYEN"
     ]
   }
 }
